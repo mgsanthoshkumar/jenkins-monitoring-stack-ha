@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jenkins Monitoring Stack - Project Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 
+    Chosen Palette: Soothing Neutrals
+    Application Structure Plan: Designed a top-down interactive report. A sticky nav links to sections for each project phase (P1/2, P3, P4) and the final architecture. The key interaction is a JS accordion for the 'Critical Errors' log, allowing users to expand each error to see the root cause, resolution, and learning outcome. This non-linear exploration is better for a technical log than a static document. A Chart.js donut chart is added to visualize error categories derived from the report.
+    Visualization & Content Choices: Report Info: Project Phases -> Goal: Organize -> Viz: Sticky Nav & Page Sections -> Interaction: Smooth Scroll -> Justification: Easy navigation. Report Info: Critical Errors Log -> Goal: Explore/Learn -> Viz: Accordion List -> Interaction: Click-to-expand -> Justification: Hides complexity, aids learning. Report Info: Error Types (derived) -> Goal: Compare -> Viz: Chart.js Donut Chart -> Interaction: Hover Tooltip -> Justification: Adds data-driven insight to the report. Report Info: Final Architecture -> Goal: Organize -> Viz: HTML/Tailwind Diagram -> Interaction: None -> Justification: Clear visual summary without SVG/Mermaid.
+    CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb; /* bg-gray-50 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-in-out;
+            opacity: 0;
+            border-top: 0;
+        }
+        .accordion-content.open {
+            max-height: 500px; /* Adjust as needed */
+            opacity: 1;
+            transition: max-height 0.4s ease-in, opacity 0.3s ease-in-out;
+        }
+        nav a.active {
+            font-weight: 600;
+            color: #4f46e5; /* indigo-600 */
+            border-bottom-color: #4f46e5;
+        }
+    </style>
+</head>
+<body class="text-gray-700">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Jenkins Monitoring Stack: Project Report</h1>
+                <nav id="nav" class="hidden md:flex space-x-6 lg:space-x-8">
+                    <a href="#phase1" class="text-gray-500 hover:text-gray-900 border-b-2 border-transparent pb-1 transition-all">Phase 1/2</a>
+                    <a href="#phase3" class="text-gray-500 hover:text-gray-900 border-b-2 border-transparent pb-1 transition-all">Phase 3</a>
+                    <a href="#phase4" class="text-gray-500 hover:text-gray-900 border-b-2 border-transparent pb-1 transition-all">Phase 4</a>
+                    <a href="#final" class="text-gray-500 hover:text-gray-900 border-b-2 border-transparent pb-1 transition-all">Final Architecture</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-7xl">
+
+        <!-- Introduction -->
+        <section id="intro" class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Overview</h2>
+            <p class="text-lg leading-relaxed">
+                This document serves as a complete record of the deployment, configuration, hardening (Phase 3), and scaling (Phase 4) of a professional monitoring stack for Jenkins CI/CD. The architecture utilizes Docker Compose for orchestration, Prometheus for metric collection, Grafana for visualization and alerting, Nginx for secure proxy access, and MinIO/Thanos for Long-Term Storage (LTS) and High Availability (HA).
+            </p>
+        </section>
+
+        <!-- Phase 1 & 2 -->
+        <section id="phase1" class="mb-12 pt-16 -mt-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b pb-2">Phase 1 & 2: Core Monitoring & Alerting</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-2xl font-semibold text-gray-900 mb-4">Goals & Key Actions</h3>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start">
+                            <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                            <span>Orchestrate core services (Jenkins, Prometheus, Grafana) with Docker Compose.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                            <span>Install the **Prometheus metrics plugin** in Jenkins.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                            <span>Configure Prometheus to scrape the Jenkins metrics endpoint.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                            <span>Auto-provision Grafana with the Prometheus data source.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                            <span>Configure a "Jenkins Failure Rate Exceeded" alert in Grafana.</span>
+                        </li>
+                    </ul>
+                    
+                    <h3 class="text-2xl font-semibold text-gray-900 mb-4">Troubleshooting Summary</h3>
+                    <p class="mb-4">This initial phase involved significant troubleshooting to establish a stable base. The chart on the right visualizes the categories of errors encountered throughout the *entire* project, showing a heavy focus on initial setup (permissions, ports) and configuration syntax.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4 text-center">Project Errors by Category</h3>
+                    <div class="chart-container">
+                        <canvas id="errorChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 class="text-2xl font-semibold text-gray-900 mt-10 mb-4">Critical Errors Log (Phase 1/2)</h3>
+            <div class="space-y-3" id="accordion-p1">
+                <!-- Accordion Item 1 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `bash: docker-compose: command not found`</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">Using the legacy hyphenated command (`docker-compose`) instead of the modern, integrated Docker CLI command (`docker compose`).</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Used the `docker compose up -d` command.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Always use modern Docker CLI syntax for compatibility and future-proofing.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 2 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `Bind for 0.0.0.0:8080 failed: port is already allocated`</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">An old, orphaned Docker container (a previous Jenkins instance) was still running and holding port 8080 on the host.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Used `sudo netstat -tulpn` to find the conflicting PID, `docker ps` to identify the container, and `docker stop/rm` to remove it.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Always clear orphaned containers and PIDs before a new deployment to avoid port conflicts.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 3 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `Container exited (5)` / `(1)`</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">Persistent permissions error on mounted data volumes. The Docker container's internal user (e.g., UID 1000 for Jenkins) did not have write access to the host directory.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Ran `sudo chown -R <UID>:<UID> <DIRECTORY>` for each service: Jenkins (1000), Grafana (472), and Prometheus (65534).</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Host volume permissions must match the container's internal process UID to prevent startup crashes.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 3 -->
+        <section id="phase3" class="mb-12 pt-16 -mt-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b pb-2">Phase 3: Hardening & Secure Routing (Nginx)</h2>
+            
+            <h3 class="text-2xl font-semibold text-gray-900 mb-4">Goals & Key Actions</h3>
+            <ul class="space-y-3 mb-6">
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Centralize access via an **Nginx Reverse Proxy**.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Expose only host port **80** (HTTP) to the public.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Configure **Subpath Routing** (e.g., `/jenkins` and `/grafana`).</span>
+                </li>
+            </ul>
+
+            <h3 class="text-2xl font-semibold text-gray-900 mt-10 mb-4">Critical Errors Log (Phase 3)</h3>
+            <div class="space-y-3" id="accordion-p3">
+                <!-- Accordion Item 1 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `ERR_CONNECTION_TIMED_OUT` (All Services)</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">An external firewall (Cloud VM Security Group) was blocking all incoming traffic to the host IP on the required ports (80, 9090, 3000).</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Opened TCP ports 80, 9090, and 3000 in the VM's external Security Group settings.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Always check external/cloud firewall settings before debugging internal container networking.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 2 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `Container is unhealthy` (Jenkins)</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">The Docker health check was still pointing to `/login`, but the application was now at `/jenkins/login` due to the new subpath configuration.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Updated the `healthcheck` in `docker-compose.yml` to: `test: ["CMD", "curl", "-f", "http://localhost:8080/jenkins/login"]`.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Health checks must be updated to reflect any changes in application routing or subpaths.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 3 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `ERR_TOO_MANY_REDIRECTS` (Grafana)</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">A trailing slash (`/`) on the `proxy_pass http://grafana:3000/;` directive in `nginx.conf` caused a redirect loop with Grafana's subpath handling.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Removed the trailing slash from the `proxy_pass` directive for Grafana, making it `proxy_pass http://grafana:3000;`.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Trailing slashes in Nginx `proxy_pass` directives have significant and different impacts on routing, especially with subpaths.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 4 -->
+        <section id="phase4" class="mb-12 pt-16 -mt-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b pb-2">Phase 4: High Availability (HA) & Scalability</h2>
+            
+            <h3 class="text-2xl font-semibold text-gray-900 mb-4">Goals & Key Actions</h3>
+            <ul class="space-y-3 mb-6">
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Implement **Long-Term Storage (LTS)** for metrics using **MinIO** as an S3-compatible backend.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Integrate **Thanos** to provide a unified query interface for both live and historical data.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Deploy a **Thanos Sidecar** to upload data from Prometheus to MinIO.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="text-indigo-600 font-bold mr-3">&#10003;</span>
+                    <span>Deploy **Thanos Query** as the new central query endpoint for Grafana.</span>
+                </li>
+            </ul>
+
+            <h3 class="text-2xl font-semibold text-gray-900 mt-10 mb-4">Critical Errors Log (Phase 4)</h3>
+            <div class="space-y-3" id="accordion-p4">
+                <!-- Accordion Item 1 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `manifest for thanosio/thanos:latest not found`</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">The `:latest` tag for `thanosio/thanos` was inaccessible or deprecated. One service (`thanos-query`) was missed during the initial fix.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Updated all Thanos services in `docker-compose.yml` to use a specific, stable version tag: `thanosio/thanos:v0.34.1`.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Always use specific, stable version tags for production Docker images, never `:latest`.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 2 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: `Bind for 0.0.0.0:9000/9001 failed` (MinIO)</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">Ports 9000 and 9001 were already allocated by old, orphaned SonarQube containers running on the same host.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Used `docker ps -a | grep 900` to identify, `docker stop`, and `docker rm` the conflicting SonarQube containers.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Always check for and clear services using required ports, even if they are running outside the core project.</p>
+                    </div>
+                </div>
+                <!-- Accordion Item 3 -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <button class="accordion-toggle w-full flex justify-between items-center p-5 text-left font-semibold text-gray-800 hover:bg-gray-50 transition-colors duration-200 rounded-lg">
+                        <span>Error: Alert `[ds.dependencyError]` / `parse error: unexpected identifier "FAILURE"`</span>
+                        <span class="text-xl text-indigo-600 transform transition-transform duration-300">+</span>
+                    </button>
+                    <div class="accordion-content p-5 pt-0 bg-white rounded-b-lg">
+                        <h4 class="font-semibold text-gray-900">Root Cause:</h4>
+                        <p class="mb-2">A persistent syntax error (`result"FAILURE"` instead of `result="FAILURE"`) in the PromQL query for Query B. The text editor failed to clear the cached error.</p>
+                        <h4 class="font-semibold text-gray-900">Resolution:</h4>
+                        <p class="mb-2">Deleted the malformed text query and **rebuilt Query B using the Grafana Builder** UI, which enforced the correct PromQL syntax.</p>
+                        <h4 class="font-semibold text-indigo-700">Learning Outcome:</h4>
+                        <p>Use graphical query builders to ensure correct syntax, especially when a text editor fails to clear a cached error state.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final Architecture -->
+        <section id="final" class="mb-12 pt-16 -mt-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b pb-2">Final Project State & Architecture</h2>
+            
+            <h3 class="text-2xl font-semibold text-gray-900 mb-4">Final Service Endpoints</h3>
+            <p class="mb-6">The monitoring stack is fully implemented and running via the Nginx proxy and internal services.</p>
+            <div class="overflow-x-auto bg-white rounded-lg shadow-lg">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Host Port (Access)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Internal Path / Role</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Purpose</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr class="font-medium">
+                            <td class="px-6 py-4 whitespace-nowrap text-gray-900">Nginx</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded">80</code></td>
+                            <td class="px-6 py-4 whitespace-nowrap">N/A</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-indigo-600">Entry Point</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">Jenkins</td>
+                            <td class="px-6 py-4 whitespace-nowrap">N/A (via Nginx)</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-gray-100 px-2 py-1 rounded">/jenkins</code></td>
+                            <td class="px-6 py-4 whitespace-nowrap">Metrics Source</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">Grafana</td>
+                            <td class="px-6 py-4 whitespace-nowrap">N/A (via Nginx)</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-gray-100 px-2 py-1 rounded">/grafana</code></td>
+                            <td class="px-6 py-4 whitespace-nowrap">Visualization</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">Prometheus</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-gray-100 px-2 py-1 rounded">9090</code> (Internal)</td>
+                            <td class="px-6 py-4 whitespace-nowrap">Live Data Source</td>
+                            <td class="px-6 py-4 whitespace-nowrap">Live Data Source</td>
+                        </tr>
+                        <tr class="font-medium">
+                            <td class="px-6 py-4 whitespace-nowrap text-gray-900">Thanos Query</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded">10902</code></td>
+                            <td class="px-6 py-4 whitespace-nowrap">N/A</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-indigo-600">Central Query Interface</td>
+                        </tr>
+                        <tr class="font-medium">
+                            <td class="px-6 py-4 whitespace-nowrap text-gray-900">MinIO</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><code class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded">9000</code> / <code class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded">9001</code></td>
+                            <td class="px-6 py-4 whitespace-nowrap">API / Console</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-indigo-600">Long-Term Storage</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- HTML/Tailwind Architecture Diagram -->
+            <h3 class="text-2xl font-semibold text-gray-900 mt-10 mb-4">Architecture Flow Diagram</h3>
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <div class="flex flex-col md:flex-row md:space-x-4 space-y-4 md:space-y-0 text-center">
+                    
+                    <!-- User Access Flow -->
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg text-gray-900 mb-2">User Access Flow (Phase 3)</h4>
+                        <div class="flex flex-col space-y-2 items-center">
+                            <div class="bg-indigo-100 text-indigo-800 p-3 rounded-lg w-full max-w-xs">User (Browser)</div>
+                            <div class="font-bold text-indigo-600 text-2xl">&darr;</div>
+                            <div class="bg-indigo-100 text-indigo-800 p-3 rounded-lg w-full max-w-xs">Nginx (Port 80)</div>
+                            <div class="flex justify-around w-full max-w-xs pt-2">
+                                <div class="flex flex-col items-center">
+                                    <div class="font-bold text-indigo-600 text-2xl">&darr;</div>
+                                    <div class="bg-white border-2 border-indigo-200 p-3 rounded-lg mt-2">Jenkins (/jenkins)</div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="font-bold text-indigo-600 text-2xl">&darr;</div>
+                                    <div class="bg-white border-2 border-indigo-200 p-3 rounded-lg mt-2">Grafana (/grafana)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Divider -->
+                    <div class="hidden md:block border-l border-gray-300 mx-4"></div>
+
+                    <!-- Data Flow -->
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg text-gray-900 mb-2">Metric & Data Flow (Phase 4)</h4>
+                        <div class="flex flex-col space-y-2 items-center">
+                            <div class="bg-green-100 text-green-800 p-3 rounded-lg w-full max-w-xs">Grafana (Visualization)</div>
+                            <div class="font-bold text-green-600 text-2xl">&darr;</div>
+                            <div class="bg-green-100 text-green-800 p-3 rounded-lg w-full max-w-xs">Thanos Query (Central API)</div>
+                            <div class="flex justify-around w-full max-w-xs pt-2">
+                                <div class="flex flex-col items-center">
+                                    <div class="font-bold text-green-600 text-2xl">&darr;</div>
+                                    <div class="bg-white border-2 border-green-200 p-3 rounded-lg mt-2">Thanos Sidecar (Live Data)</div>
+                                    <div class="font-bold text-green-600 text-2xl">&darr;</div>
+                                    <div class="bg-white border-2 border-green-200 p-3 rounded-lg mt-2">Prometheus (Scraper)</div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="font-bold text-green-600 text-2xl">&darr;</div>
+                                    <div class="bg-white border-2 border-green-200 p-3 rounded-lg mt-2">MinIO (Historical LTS)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+    
+    <footer class="text-center p-6 text-gray-500 text-sm">
+        Interactive Report generated from project logs.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            // --- Accordion Logic ---
+            function setupAccordion(containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                const toggles = container.querySelectorAll('.accordion-toggle');
+                toggles.forEach(toggle => {
+                    toggle.addEventListener('click', () => {
+                        const content = toggle.nextElementSibling;
+                        const icon = toggle.querySelector('span:last-child');
+                        
+                        if (content.classList.contains('open')) {
+                            content.classList.remove('open');
+                            icon.style.transform = 'rotate(0deg)';
+                        } else {
+                            content.classList.add('open');
+                            icon.style.transform = 'rotate(45deg)';
+                        }
+                    });
+                });
+            }
+            
+            setupAccordion('accordion-p1');
+            setupAccordion('accordion-p3');
+            setupAccordion('accordion-p4');
+
+            // --- Nav Smooth Scroll ---
+            const navLinks = document.querySelectorAll('#nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+
+            // --- Active Nav Highlighting on Scroll ---
+            const sections = document.querySelectorAll('section[id]');
+            const navMap = new Map();
+            navLinks.forEach(link => navMap.set(link.hash, link));
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = '#' + entry.target.id;
+                        navLinks.forEach(link => link.classList.remove('active'));
+                        if (navMap.has(id)) {
+                            navMap.get(id).classList.add('active');
+                        }
+                    }
+                });
+            }, { rootMargin: '-50% 0px -50% 0px' }); 
+
+            sections.forEach(section => observer.observe(section));
+
+
+            // --- Chart.js Donut Chart ---
+            const ctx = document.getElementById('errorChart');
+            if (ctx) {
+                const data = {
+                    labels: [
+                        'Port Conflicts',
+                        'Volume Permissions',
+                        'Config & Syntax Errors',
+                        'Dependency/Image Errors'
+                    ],
+                    datasets: [{
+                        label: 'Error Categories',
+                        data: [4, 3, 4, 1], // Data derived from the report
+                        backgroundColor: [
+                            '#6366f1', // indigo-600
+                            '#ec4899', // pink-500
+                            '#f59e0b', // amber-500
+                            '#ef4444'  // red-500
+                        ],
+                        hoverOffset: 4
+                    }]
+                };
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed;
+                                        }
+                                        return label + ' errors';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
