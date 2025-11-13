@@ -1,0 +1,11 @@
+# config/prometheus.yml
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'jenkins'
+    # The metrics path exposed by the Jenkins Prometheus plugin
+    metrics_path: '/prometheus/'
+    static_configs:
+      # Use the Docker Compose service name 'jenkins' as the target
+      - targets: ['jenkins:8080']

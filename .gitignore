@@ -1,0 +1,20 @@
+# .gitignore
+
+# --------------------------
+# IGNORE ALL CONTAINER DATA
+# --------------------------
+
+# Ignore all data directories used for volumes
+data/*
+
+# Re-include config files if any were inside 'data/' (though yours are in 'config/')
+!data/.gitkeep
+
+# --------------------------
+# IGNORE PROJECT ARTIFACTS
+# --------------------------
+
+# Ignore log files and other temporary files
+*.log
+*.swp
+temp/

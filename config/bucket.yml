@@ -1,0 +1,8 @@
+# config/bucket.yml
+type: S3
+config:
+  bucket: thanos-bucket # Name of the bucket inside MinIO
+  endpoint: minio:9000  # Internal Docker service name for MinIO
+  access_key: minioadmin
+  secret_key: minioadmin
+  insecure: true
